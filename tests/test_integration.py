@@ -1,6 +1,6 @@
 from src.models import Apartment
 from src.manager import Manager
-from src.models import ApartmentSettlement, Parameters
+from src.models import ApartmentSettlement, Parameters, TenantSettlement
 
 
 def test_load_data():
@@ -56,3 +56,44 @@ def test_create_apartment_settlement():
     assert settlement_without_bills.total_rent_pln == 0.0
     assert settlement_without_bills.total_bills_pln == 0.0
     assert settlement_without_bills.total_due_pln == 0.0
+
+
+def test_create_tenant_settlements_splits_bills_equally():
+    manager = Manager(Parameters())
+    manager.tenants = {
+        tenant_key: manager.tenants[tenant_key]
+        for tenant_key in ('tenant-1', 'tenant-2')
+    }
+    apartment_settlement = ApartmentSettlement(
+        apartment='apart-polanka',
+        month=1,
+        year=2025,
+        total_rent_pln=0.0,
+        total_bills_pln=120.0,
+        total_due_pln=-120.0,
+    )
+
+    tenant_settlements = manager.create_tenant_settlements(apartment_settlement)
+
+    assert len(tenant_settlements) == 2
+    assert tenant_settlements[0].tenant == 'tenant-1'
+    assert tenant_settlements[1].tenant == 'tenant-2'
+    assert tenant_settlements[0].apartment_settlement == 'apart-polanka'
+    assert tenant_settlements[0].month == 1
+    assert tenant_settlements[0].year == 2025
+    assert tenant_settlements[0].rent_pln == 0.0
+    assert tenant_settlements[0].bills_pln == 60.0
+    assert tenant_settlements[1].bills_pln == 60.0
+    assert tenant_settlements[0].total_due_pln == 60.0
+    assert tenant_settlements[0].balance_pln == -60.0
+
+    manager.tenants = {'tenant-1': manager.tenants['tenant-1']}
+    single_tenant_settlements = manager.create_tenant_settlements(
+        apartment_settlement
+    )
+    assert len(single_tenant_settlements) == 1
+    assert single_tenant_settlements[0].tenant == 'tenant-1'
+    assert single_tenant_settlements[0].bills_pln == 120.0
+
+    manager.tenants = {}
+    assert manager.create_tenant_settlements(apartment_settlement) == []

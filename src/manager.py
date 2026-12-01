@@ -1,4 +1,12 @@
-from src.models import Apartment, ApartmentSettlement, Bill, Parameters, Tenant, Transfer
+from src.models import (
+    Apartment,
+    ApartmentSettlement,
+    Bill,
+    Parameters,
+    Tenant,
+    TenantSettlement,
+    Transfer,
+)
 
 
 class Manager:
@@ -46,6 +54,34 @@ class Manager:
             total_bills_pln=total_bills,
             total_due_pln=total_rent - total_bills,
         )
+
+    def create_tenant_settlements(
+        self, apartment_settlement: ApartmentSettlement
+    ) -> list[TenantSettlement]:
+        tenant_keys = [
+            tenant_key
+            for tenant_key, tenant in self.tenants.items()
+            if tenant.apartment == apartment_settlement.apartment
+        ]
+        if not tenant_keys:
+            return []
+
+        bills_per_tenant = (
+            apartment_settlement.total_bills_pln / len(tenant_keys)
+        )
+        return [
+            TenantSettlement(
+                tenant=tenant_key,
+                apartment_settlement=apartment_settlement.apartment,
+                month=apartment_settlement.month,
+                year=apartment_settlement.year,
+                rent_pln=0.0,
+                bills_pln=bills_per_tenant,
+                total_due_pln=bills_per_tenant,
+                balance_pln=-bills_per_tenant,
+            )
+            for tenant_key in tenant_keys
+        ]
 
     def load_data(self):
         self.apartments = Apartment.from_json_file(self.parameters.apartments_json_path)
