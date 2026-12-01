@@ -1,6 +1,6 @@
 from src.models import Apartment
 from src.manager import Manager
-from src.models import Parameters
+from src.models import ApartmentSettlement, Parameters
 
 
 def test_load_data():
@@ -30,3 +30,29 @@ def test_if_tenants_have_valid_apartment_keys():
 
     manager.tenants['tenant-1'].apartment = 'invalid-key'
     assert manager.check_tenants_apartment_keys() == False
+
+
+def test_create_apartment_settlement():
+    manager = Manager(Parameters())
+
+    settlement_with_bills = manager.create_apartment_settlement(
+        'apart-polanka', 2025, 1
+    )
+    assert isinstance(settlement_with_bills, ApartmentSettlement)
+    assert settlement_with_bills.apartment == 'apart-polanka'
+    assert settlement_with_bills.month == 1
+    assert settlement_with_bills.year == 2025
+    assert settlement_with_bills.total_rent_pln == 0.0
+    assert settlement_with_bills.total_bills_pln == 910.0
+    assert settlement_with_bills.total_due_pln == -910.0
+
+    settlement_without_bills = manager.create_apartment_settlement(
+        'apart-polanka', 2025, 2
+    )
+    assert isinstance(settlement_without_bills, ApartmentSettlement)
+    assert settlement_without_bills.apartment == 'apart-polanka'
+    assert settlement_without_bills.month == 2
+    assert settlement_without_bills.year == 2025
+    assert settlement_without_bills.total_rent_pln == 0.0
+    assert settlement_without_bills.total_bills_pln == 0.0
+    assert settlement_without_bills.total_due_pln == 0.0

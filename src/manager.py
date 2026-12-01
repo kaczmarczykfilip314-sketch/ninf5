@@ -1,4 +1,4 @@
-from src.models import Apartment, Bill, Parameters, Tenant, Transfer
+from src.models import Apartment, ApartmentSettlement, Bill, Parameters, Tenant, Transfer
 
 
 class Manager:
@@ -31,6 +31,21 @@ class Manager:
             )
         )
         return float(total_cost)
+
+    def create_apartment_settlement(
+        self, apartment_key: str, year: int, month: int
+    ) -> ApartmentSettlement:
+        total_bills = self.get_apartment_costs(apartment_key, year, month)
+        total_rent = 0.0
+
+        return ApartmentSettlement(
+            apartment=apartment_key,
+            month=month,
+            year=year,
+            total_rent_pln=total_rent,
+            total_bills_pln=total_bills,
+            total_due_pln=total_rent - total_bills,
+        )
 
     def load_data(self):
         self.apartments = Apartment.from_json_file(self.parameters.apartments_json_path)
