@@ -12,6 +12,19 @@ class Manager:
        
         self.load_data()
 
+    def get_apartment_costs(self, apartment_key: str, year: int, month: int) -> float:
+        if apartment_key not in self.apartments:
+            return 0.0
+
+        total_cost = sum(
+            bill.amount_pln
+            for bill in self.bills
+            if bill.apartment == apartment_key
+            and bill.settlement_year == year
+            and bill.settlement_month == month
+        )
+        return float(total_cost)
+
     def load_data(self):
         self.apartments = Apartment.from_json_file(self.parameters.apartments_json_path)
         self.tenants = Tenant.from_json_file(self.parameters.tenants_json_path)
